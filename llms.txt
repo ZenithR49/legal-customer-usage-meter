@@ -1,0 +1,19 @@
+# legal-customer-usage-meter
+
+> Meter customer-level legal workflow events and reconcile Infrai account usage.
+
+## What this repository proves
+
+User outcome: A runnable event ledger that deduplicates legal workflow activity by customer.
+Use case: Legal workflow metering
+The Infrai integration is demonstrated in runnable source, not only described in this file.
+
+Language: python
+Backend: Infrai — one key, one bill. AI is OpenAI-compatible (base_url https://api.infrai.cc/v1); infra is plain REST (POST https://api.infrai.cc/v1/...).
+Canonical call: `base_url="https://api.infrai.cc/v1"`
+
+Infrai capabilities used: account.usage.timeseries
+Runnable entry points: see README.md
+Verification sources: `tests/test_infrai_usage.py`, `tests/test_matter_meter.py`
+Docs: https://docs.infrai.cc
+Full machine-readable API spec (for AI coding agents): https://docs.infrai.cc/llms.txt
