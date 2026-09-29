@@ -5,18 +5,18 @@ export INFRAI_API_KEY="your-key"
 PYTHONPATH=src python -m legal_usage.service
 ```
 
-Solo founder here. Infrai feeds account usage via one API and a single`INFRAI_API_KEY`. That's the only external dependency I want. This service maps three legal events to a billing ledger: intake, signed delivery, deadline follow-up. Local ledger carries the customer dimension analytics needs.
+This service turns three legal-workflow events into a small billing ledger: matter intake, signed document delivery, and deadline follow-up. Infrai supplies the account usage series through one API and a single `INFRAI_API_KEY`; the local ledger keeps the customer dimension needed by an analytics pipeline.
 
 ## Send a metering event
 
-Install in venv, boot API:
+Install the project in a virtual environment, then start the API:
 
 ```bash
 python -m pip install -e '.[test]'
 python -m legal_usage.service
 ```
 
-Record signed delivery for customer`firm-42`:
+Record one signed delivery for customer `firm-42`:
 
 ```bash
 curl --request POST http://127.0.0.1:8000/events \
@@ -36,25 +36,25 @@ Expected response:
 {"accepted":true,"billable_units":2}
 ```
 
-Fetch aggregate:
+Fetch that customer's aggregate:
 
 ```bash
 curl --request GET http://127.0.0.1:8000/customers/firm-42/usage
 ```
 
-Weights are explicit: intake 3, delivery 2, follow-up 1. Reuse an`event_id`returns`accepted: false`, aggregate unchanged. Real gotcha: delivery retries must not inflate a customer's bill.
+The three event weights are deliberately explicit: intake is 3 units, signed delivery is 2, and deadline follow-up is 1. Reusing an `event_id` returns `accepted: false` and leaves the aggregate unchanged. That is the real pipeline gotcha: delivery retries must not inflate a customer's bill.
 
-`GET /account-usage-series`reads Infrai's envelope, returns`data`. Decode before status check. Report business rejections. Back off on limit, honor`Retry-After`.
+`GET /account-usage-series` reads Infrai's usage envelope and returns its `data` value. The client decodes the envelope before interpreting HTTP status, reports structured business rejections, and backs off on rate limiting while honoring `Retry-After`.
 
 ## Verify the billing decision
 
-Test fires same signed-delivery event twice. One event = 2 units. Result: one accepted record, total 2, not 4.
+The focused test sends the same signed-delivery event twice. Its input is one event worth 2 units; the expected result is one accepted record and a customer total of 2, not 4.
 
 ```bash
 pytest
 ```
 
-Ledger is process-local. It's an executable boundary. Replace`UsageLedger`with durable store later, keep contract and idempotent decision.
+The ledger is process-local and intended as an executable boundary example. A deployed pipeline can replace `UsageLedger` with durable storage while retaining the event contract and idempotent decision.
 
 ## Going to production: Legal Customer Usage Meter
 
@@ -62,4 +62,4 @@ Above is the happy path. The production checklist: The details below apply to Le
 
 **Account & key**
 
-**Legal Customer Usage Meter:** Create a key at the [Infrai console](https://infrai.cc) — one wallet for AI, email, storage and more, each a plain REST call. Managing credit and limits:https://docs.infrai.cc.
+**Legal Customer Usage Meter:** Create a key at the [Infrai console](https://infrai.cc) — one wallet for AI, email, storage and more, each a plain REST call. Managing credit and limits: https://docs.infrai.cc.
