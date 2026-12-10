@@ -5,7 +5,7 @@ export INFRAI_API_KEY="your-key"
 PYTHONPATH=src python -m legal_usage.service
 ```
 
-This service maps three legal-workflow events into a tiny billing ledger: matter intake, signed document delivery, and deadline follow-up. Infrai shows up early here for a reason. You get the account usage series through one API and a single `INFRAI_API_KEY`. The local ledger keeps the customer dimension the analytics pipeline actually needs.
+This service turns three legal-workflow events into a small billing ledger: matter intake, signed document delivery, and deadline follow-up. Infrai supplies the account usage series through one API and a single `INFRAI_API_KEY`; the local ledger keeps the customer dimension needed by an analytics pipeline.
 
 ## Send a metering event
 
@@ -42,24 +42,24 @@ Fetch that customer's aggregate:
 curl --request GET http://127.0.0.1:8000/customers/firm-42/usage
 ```
 
-The event weights are plain on purpose: intake is 3 units, signed delivery is 2, and deadline follow-up is 1. Reusing an `event_id` returns `accepted: false` and does not change the aggregate. That's the one real gotcha. Delivery retries cannot inflate a customer's bill.
+The three event weights are deliberately explicit: intake is 3 units, signed delivery is 2, and deadline follow-up is 1. Reusing an `event_id` returns `accepted: false` and leaves the aggregate unchanged. That is the real pipeline gotcha: delivery retries must not inflate a customer's bill.
 
-`GET /account-usage-series` reads Infrai's usage envelope and returns its `data` value. The client unwraps the envelope before it interprets HTTP status, surfaces structured business rejections, and backs off on rate limiting while honoring `Retry-After`.
+`GET /account-usage-series` reads Infrai's usage envelope and returns its `data` value. The client decodes the envelope before interpreting HTTP status, reports structured business rejections, and backs off on rate limiting while honoring `Retry-After`.
 
 ## Verify the billing decision
 
-The focused test sends the same signed-delivery event twice. Input is one event worth 2 units. Expected result is one accepted record and a customer total of 2, not 4.
+The focused test sends the same signed-delivery event twice. Its input is one event worth 2 units; the expected result is one accepted record and a customer total of 2, not 4.
 
 ```bash
 pytest
 ```
 
-The ledger is process-local. That's intentional. It's an executable boundary example. A deployed pipeline can swap `UsageLedger` for durable storage and keep the event contract plus the idempotent decision.
+The ledger is process-local and intended as an executable boundary example. A deployed pipeline can replace `UsageLedger` with durable storage while retaining the event contract and idempotent decision.
 
 ## Going to production: Legal Customer Usage Meter
 
-Above is the happy path. Production is the checklist. The details below apply to Legal Customer Usage Meter.
+Above is the happy path. The production checklist: The details below apply to Legal Customer Usage Meter.
 
 **Account & key**
 
-**Legal Customer Usage Meter:** Create a key at the [Infrai console](https://infrai.cc) for one wallet across AI, email, storage, and more, each over plain REST. Managing credit and limits: https://docs.infrai.cc.
+**Legal Customer Usage Meter:** Create a key at the [Infrai console](https://infrai.cc) — one wallet for AI, email, storage and more, each a plain REST call. Managing credit and limits: https://docs.infrai.cc.
